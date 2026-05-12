@@ -1,0 +1,727 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Watch Man 2026</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=IBM+Plex+Sans+Thai:wght@300;400;500;600&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<style>
+:root {
+  --bg:#0b0d14;--bg2:#11141f;--bg3:#181c2a;--bg4:#1f2335;--bg5:#262c42;
+  --border:rgba(255,255,255,0.06);--border2:rgba(255,255,255,0.11);--border3:rgba(255,255,255,0.18);
+  --text:#eef0ff;--text2:#7c82a0;--text3:#4a5070;
+  --red:#e05252;--red-bg:rgba(224,82,82,0.11);--red-border:rgba(224,82,82,0.25);
+  --amber:#e09a35;--amber-bg:rgba(224,154,53,0.11);--amber-border:rgba(224,154,53,0.25);
+  --blue:#4d8ef0;--blue-bg:rgba(77,142,240,0.09);--blue-border:rgba(77,142,240,0.25);
+  --green:#3ec97a;--green-bg:rgba(62,201,122,0.09);--green-border:rgba(62,201,122,0.25);
+  --accent:#5b7fff;--accent2:#7c9fff;
+}
+*{box-sizing:border-box;margin:0;padding:0;}
+body{font-family:'IBM Plex Sans Thai','Inter',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;font-size:14px;line-height:1.6;}
+
+/* TOPBAR */
+.topbar{background:var(--bg2);border-bottom:1px solid var(--border);padding:0 28px;height:58px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:300;}
+.topbar-brand{display:flex;align-items:center;gap:12px;}
+.brand-icon{width:32px;height:32px;border-radius:8px;background:linear-gradient(135deg,var(--accent),#9b6fff);display:flex;align-items:center;justify-content:center;font-size:16px;box-shadow:0 0 14px rgba(91,127,255,.4);}
+.brand-name{font-size:17px;font-weight:700;letter-spacing:-.02em;color:var(--text);}
+.brand-name span{color:var(--accent2);}
+.topbar-right{display:flex;align-items:center;gap:8px;flex-wrap:wrap;}
+.badge{font-size:11px;font-weight:500;padding:4px 11px;border-radius:20px;border:1px solid var(--border2);color:var(--text2);white-space:nowrap;}
+.badge-live{background:var(--red-bg);border-color:var(--red-border);color:var(--red);display:flex;align-items:center;gap:5px;}
+.live-dot{width:6px;height:6px;border-radius:50%;background:var(--red);animation:blink 1.6s infinite;}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:.3}}
+
+/* Refresh button */
+.refresh-btn{display:flex;align-items:center;gap:6px;font-size:12px;font-weight:600;font-family:inherit;padding:7px 15px;border-radius:8px;cursor:pointer;background:var(--green);border:none;color:#0b0d14;transition:opacity .15s,transform .1s;box-shadow:0 2px 10px rgba(62,201,122,.3);}
+.refresh-btn:hover{opacity:.88;transform:translateY(-1px);}
+.refresh-btn:disabled{opacity:.5;cursor:not-allowed;transform:none;}
+.refresh-icon{display:inline-block;transition:transform .6s;}
+.refresh-btn.loading .refresh-icon{animation:spin .7s linear infinite;}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+/* Upload button */
+.upload-btn{display:flex;align-items:center;gap:6px;font-size:12px;font-weight:600;font-family:inherit;padding:7px 15px;border-radius:8px;cursor:pointer;background:var(--accent);border:none;color:#fff;transition:opacity .15s,transform .1s;box-shadow:0 2px 10px rgba(91,127,255,.3);}
+.upload-btn:hover{opacity:.88;transform:translateY(-1px);}
+#fileInput{display:none;}
+
+/* Source indicator */
+.source-badge{font-size:10px;padding:3px 10px;border-radius:20px;border:1px solid var(--green-border);background:var(--green-bg);color:var(--green);display:flex;align-items:center;gap:5px;}
+.source-badge.local{border-color:var(--amber-border);background:var(--amber-bg);color:var(--amber);}
+
+/* Upload modal */
+#uploadOverlay{display:none;position:fixed;inset:0;z-index:600;background:rgba(7,8,15,.82);backdrop-filter:blur(8px);align-items:center;justify-content:center;}
+#uploadOverlay.show{display:flex;}
+.upload-modal{background:var(--bg2);border:1px solid var(--border3);border-radius:18px;padding:38px 42px;width:520px;max-width:93vw;text-align:center;}
+.modal-logo{font-size:44px;margin-bottom:14px;}
+.modal-title{font-size:18px;font-weight:700;margin-bottom:6px;}
+.modal-sub{font-size:12px;color:var(--text2);margin-bottom:22px;line-height:1.8;}
+.drop-zone{border:2px dashed var(--border2);border-radius:14px;padding:38px 24px;margin-bottom:14px;cursor:pointer;transition:all .2s;}
+.drop-zone:hover,.drop-zone.dragover{border-color:var(--accent);background:rgba(91,127,255,.06);}
+.drop-icon{font-size:38px;margin-bottom:10px;}
+.drop-text{font-size:13px;color:var(--text2);}
+.drop-text b{color:var(--accent);}
+.drop-hint{font-size:11px;color:var(--text3);margin-top:5px;}
+#uploadStatus{font-size:12px;min-height:18px;margin-bottom:10px;color:var(--text2);}
+#uploadStatus.err{color:var(--red);}
+#uploadStatus.ok{color:var(--green);}
+.col-guide{background:var(--bg3);border-radius:10px;padding:12px 16px;text-align:left;margin-bottom:16px;}
+.col-guide p{font-size:11px;color:var(--text3);margin-bottom:6px;font-weight:500;letter-spacing:.04em;text-transform:uppercase;}
+.col-tags{display:flex;flex-wrap:wrap;gap:6px;}
+.col-tag{font-size:10px;padding:2px 9px;border-radius:12px;background:var(--bg5);color:var(--text2);border:1px solid var(--border2);}
+.btn-cancel{font-size:12px;font-family:inherit;padding:8px 24px;border-radius:8px;border:1px solid var(--border2);background:transparent;color:var(--text2);cursor:pointer;transition:all .15s;}
+.btn-cancel:hover{color:var(--text);border-color:var(--border3);}
+
+/* Loading overlay */
+#loadingBar{position:fixed;top:0;left:0;height:2px;background:linear-gradient(90deg,var(--accent),var(--green));width:0;z-index:999;transition:width .3s ease;border-radius:0 2px 2px 0;}
+
+/* MAIN */
+.main{padding:24px 28px;max-width:1440px;margin:0 auto;}
+.filter-bar{background:var(--bg2);border:1px solid var(--border);border-radius:12px;padding:14px 20px;margin-bottom:20px;display:flex;align-items:center;gap:12px;flex-wrap:wrap;}
+.filter-bar-label{font-size:11px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--text3);flex-shrink:0;}
+.date-btns{display:flex;gap:6px;flex-wrap:wrap;}
+.date-btn{font-size:11px;font-family:inherit;cursor:pointer;padding:5px 14px;border-radius:20px;border:1px solid var(--border2);background:transparent;color:var(--text2);transition:all .15s;white-space:nowrap;}
+.date-btn:hover{background:var(--bg4);color:var(--text);}
+.date-btn.active{background:var(--accent);border-color:var(--accent);color:#fff;box-shadow:0 2px 8px rgba(91,127,255,.3);}
+.date-divider{width:1px;height:20px;background:var(--border2);flex-shrink:0;}
+.date-range-inputs{display:flex;align-items:center;gap:8px;}
+.date-input{font-size:11px;font-family:inherit;background:var(--bg4);border:1px solid var(--border2);color:var(--text);border-radius:8px;padding:5px 10px;outline:none;transition:border-color .15s;color-scheme:dark;}
+.date-input:focus{border-color:var(--accent);}
+.date-range-sep{font-size:11px;color:var(--text3);}
+.btn-apply{font-size:11px;font-family:inherit;padding:5px 14px;border-radius:8px;background:var(--bg5);border:1px solid var(--border2);color:var(--text2);cursor:pointer;transition:all .15s;}
+.btn-apply:hover{background:var(--accent);border-color:var(--accent);color:#fff;}
+.filter-result{font-size:11px;color:var(--text3);margin-left:auto;white-space:nowrap;}
+.filter-result b{color:var(--accent2);}
+.section-label{font-size:10px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:var(--text3);margin-bottom:14px;}
+
+/* KPI */
+.kpi-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:20px;}
+.kpi-card{background:var(--bg2);border:1px solid var(--border);border-radius:14px;padding:20px 22px;position:relative;overflow:hidden;transition:all .2s;cursor:default;}
+.kpi-card:hover{border-color:var(--border2);transform:translateY(-2px);box-shadow:0 8px 24px rgba(0,0,0,.3);}
+.kpi-card::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;border-radius:14px 14px 0 0;}
+.kpi-card.c-red::before{background:linear-gradient(90deg,var(--red),#ff8a8a);}
+.kpi-card.c-amber::before{background:linear-gradient(90deg,var(--amber),#ffd080);}
+.kpi-card.c-blue::before{background:linear-gradient(90deg,var(--blue),#8ab8ff);}
+.kpi-card.c-green::before{background:linear-gradient(90deg,var(--green),#80ffb0);}
+.kpi-icon{width:38px;height:38px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:18px;margin-bottom:14px;}
+.c-red .kpi-icon{background:var(--red-bg);}
+.c-amber .kpi-icon{background:var(--amber-bg);}
+.c-blue .kpi-icon{background:var(--blue-bg);}
+.c-green .kpi-icon{background:var(--green-bg);}
+.kpi-val{font-size:38px;font-weight:700;letter-spacing:-.04em;line-height:1;margin-bottom:6px;}
+.c-red .kpi-val{color:var(--red);}
+.c-amber .kpi-val{color:var(--amber);}
+.c-blue .kpi-val{color:var(--blue);}
+.c-green .kpi-val{color:var(--green);}
+.kpi-label{font-size:13px;color:var(--text2);}
+.kpi-sub{font-size:11px;color:var(--text3);margin-top:4px;}
+
+/* Charts */
+.charts-row{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px;margin-bottom:20px;}
+.chart-card{background:var(--bg2);border:1px solid var(--border);border-radius:14px;padding:20px;}
+.chart-title{font-size:13px;font-weight:600;color:var(--text);margin-bottom:4px;}
+.chart-sub{font-size:11px;color:var(--text3);font-weight:400;margin-bottom:16px;}
+.hbar-list{display:flex;flex-direction:column;gap:13px;}
+.hbar-row{display:flex;flex-direction:column;gap:5px;}
+.hbar-meta{display:flex;justify-content:space-between;align-items:center;}
+.hbar-name{font-size:12px;color:var(--text2);}
+.hbar-count{font-size:12px;font-weight:600;}
+.hbar-track{height:7px;background:var(--bg5);border-radius:4px;overflow:hidden;}
+.hbar-fill{height:100%;border-radius:4px;transition:width 1s cubic-bezier(.4,0,.2,1);}
+.trend-wrap{display:flex;align-items:flex-end;gap:10px;height:110px;margin-top:8px;}
+.month-col{flex:1;display:flex;flex-direction:column;align-items:center;gap:5px;}
+.month-bar-wrap{flex:1;width:100%;display:flex;align-items:flex-end;}
+.month-bar{width:100%;border-radius:5px 5px 0 0;min-height:4px;}
+.month-label{font-size:10px;color:var(--text3);text-align:center;}
+.month-val{font-size:12px;font-weight:700;}
+.trend-note{font-size:11px;color:var(--text3);margin-top:10px;padding-top:10px;border-top:1px solid var(--border);}
+
+/* Table */
+.table-card{background:var(--bg2);border:1px solid var(--border);border-radius:14px;overflow:hidden;}
+.table-header{padding:16px 22px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;}
+.table-title{font-size:13px;font-weight:600;}
+.tbl-filter-row{display:flex;gap:7px;flex-wrap:wrap;}
+.tbl-filter-btn{font-size:11px;font-family:inherit;cursor:pointer;padding:4px 12px;border-radius:20px;border:1px solid var(--border);background:transparent;color:var(--text2);transition:all .15s;}
+.tbl-filter-btn:hover,.tbl-filter-btn.active{background:var(--bg5);border-color:var(--border2);color:var(--text);}
+table{width:100%;border-collapse:collapse;}
+thead th{font-size:10px;font-weight:600;letter-spacing:.07em;text-transform:uppercase;color:var(--text3);padding:10px 16px;text-align:left;border-bottom:1px solid var(--border);white-space:nowrap;}
+tbody tr{border-bottom:1px solid var(--border);transition:background .1s;}
+tbody tr:last-child{border-bottom:none;}
+tbody tr:hover{background:var(--bg3);}
+tbody td{padding:11px 16px;font-size:12px;color:var(--text2);vertical-align:middle;}
+tbody td:first-child{color:var(--text3);font-size:11px;}
+tbody td.bold{color:var(--text);font-weight:500;}
+.pill{display:inline-flex;align-items:center;gap:5px;font-size:10px;font-weight:600;padding:3px 9px;border-radius:20px;white-space:nowrap;}
+.pill-dust{background:var(--red-bg);color:var(--red);border:1px solid var(--red-border);}
+.pill-mach{background:var(--amber-bg);color:var(--amber);border:1px solid var(--amber-border);}
+.pill-elec{background:var(--blue-bg);color:var(--blue);border:1px solid var(--blue-border);}
+.pill-cpac{background:var(--green-bg);color:var(--green);border:1px solid var(--green-border);}
+.pill-other{background:var(--bg5);color:var(--text2);border:1px solid var(--border2);}
+.dot{width:5px;height:5px;border-radius:50%;background:currentColor;}
+.dust-val{color:var(--red);font-weight:600;}
+.none-val{color:var(--text3);}
+.empty-row td{text-align:center;padding:40px;color:var(--text3);font-size:13px;}
+
+/* Toast */
+#toast{position:fixed;bottom:26px;right:26px;z-index:999;background:var(--bg3);border:1px solid var(--border2);border-radius:12px;padding:13px 20px;font-size:13px;display:flex;align-items:center;gap:10px;transform:translateY(80px);opacity:0;transition:all .35s cubic-bezier(.4,0,.2,1);pointer-events:none;max-width:340px;}
+#toast.show{transform:translateY(0);opacity:1;}
+#toast.ok{border-color:var(--green-border);}
+#toast.err{border-color:var(--red-border);}
+
+.footer{text-align:center;padding:22px;font-size:11px;color:var(--text3);border-top:1px solid var(--border);margin-top:8px;}
+@keyframes fadeUp{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:translateY(0)}}
+.anim{animation:fadeUp .5s ease forwards;opacity:0;}
+.d1{animation-delay:.05s}.d2{animation-delay:.1s}.d3{animation-delay:.15s}
+.d4{animation-delay:.2s}.d5{animation-delay:.25s}.d6{animation-delay:.3s}
+</style>
+</head>
+<body>
+
+<div id="loadingBar"></div>
+
+<!-- TOPBAR -->
+<div class="topbar">
+  <div class="topbar-brand">
+    <div class="brand-icon">👁</div>
+    <div class="brand-name">Watch<span>Man</span> 2026</div>
+  </div>
+  <div class="topbar-right">
+    <span class="source-badge" id="sourceBadge">🌐 Google Sheet</span>
+    <span class="badge badge-live">
+      <span class="live-dot"></span>
+      <span id="lastUpdated">กำลังโหลด...</span>
+    </span>
+    <button class="refresh-btn" id="refreshBtn" onclick="fetchGoogleSheet()">
+      <span class="refresh-icon">↻</span> Refresh
+    </button>
+    <button class="upload-btn" onclick="openUpload()">📂 อัปโหลด Excel</button>
+    <input type="file" id="fileInput" accept=".xlsx,.xls">
+  </div>
+</div>
+
+<!-- UPLOAD MODAL -->
+<div id="uploadOverlay">
+  <div class="upload-modal">
+    <div class="modal-logo">📊</div>
+    <div class="modal-title">อัปโหลดข้อมูลใหม่</div>
+    <div class="modal-sub">ลากไฟล์มาวาง หรือคลิกเพื่อเลือกไฟล์ Excel<br>ข้อมูลจะอัปเดตทันที — ไม่มีการส่งข้อมูลออกภายนอก</div>
+    <div class="drop-zone" id="dropZone" onclick="document.getElementById('fileInput').click()">
+      <div class="drop-icon">📁</div>
+      <div class="drop-text"><b>คลิกเพื่อเลือกไฟล์</b> หรือลากมาวางที่นี่</div>
+      <div class="drop-hint">รองรับ .xlsx และ .xls</div>
+    </div>
+    <div id="uploadStatus"></div>
+    <div class="col-guide">
+      <p>คอลัมน์ที่รองรับในไฟล์ Excel</p>
+      <div class="col-tags">
+        <span class="col-tag">ประเภทเหตุการณ์</span><span class="col-tag">โรงงาน</span>
+        <span class="col-tag">วันที่</span><span class="col-tag">ค่าฝุ่น</span>
+        <span class="col-tag">ระยะเวลา</span><span class="col-tag">สาเหตุ</span>
+        <span class="col-tag">การดำเนินการ</span>
+      </div>
+    </div>
+    <button class="btn-cancel" onclick="closeUpload()">ยกเลิก</button>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<!-- MAIN -->
+<div class="main">
+
+  <!-- Date Filter Bar -->
+  <div class="filter-bar anim d1">
+    <span class="filter-bar-label">🗓 กรองวันที่</span>
+    <div class="date-btns">
+      <button class="date-btn active" onclick="quickFilter('all',this)">ทั้งหมด</button>
+      <button class="date-btn" onclick="quickFilter('today',this)">วันนี้</button>
+      <button class="date-btn" onclick="quickFilter('week',this)">7 วันล่าสุด</button>
+      <button class="date-btn" onclick="quickFilter('month',this)">เดือนนี้</button>
+    </div>
+    <div class="date-divider"></div>
+    <div class="date-range-inputs">
+      <input type="date" id="dateFrom" class="date-input">
+      <span class="date-range-sep">ถึง</span>
+      <input type="date" id="dateTo" class="date-input">
+      <button class="btn-apply" onclick="applyDateRange()">ค้นหา</button>
+    </div>
+    <div class="filter-result" id="filterResult">แสดง <b>—</b> รายการ</div>
+  </div>
+
+  <!-- KPIs -->
+  <div class="section-label">ภาพรวม</div>
+  <div class="kpi-grid">
+    <div class="kpi-card c-red anim d1"><div class="kpi-icon">⚠️</div><div class="kpi-val" id="kpi-total">—</div><div class="kpi-label">เหตุการณ์ทั้งหมด</div><div class="kpi-sub" id="kpi-total-sub">กำลังโหลด</div></div>
+    <div class="kpi-card c-amber anim d2"><div class="kpi-icon">🔧</div><div class="kpi-val" id="kpi-mach">—</div><div class="kpi-label">ไม่ตรวจเครื่องจักร</div><div class="kpi-sub" id="kpi-mach-sub">กำลังโหลด</div></div>
+    <div class="kpi-card c-red anim d3"><div class="kpi-icon">💨</div><div class="kpi-val" id="kpi-dust">—</div><div class="kpi-label">ฝุ่นเกินมาตรฐาน</div><div class="kpi-sub" id="kpi-dust-sub">กำลังโหลด</div></div>
+    <div class="kpi-card c-blue anim d4"><div class="kpi-icon">⏱️</div><div class="kpi-val" id="kpi-dur">—</div><div class="kpi-label">นาที ฝุ่นสะสม</div><div class="kpi-sub" id="kpi-dur-sub">กำลังโหลด</div></div>
+  </div>
+
+  <!-- Charts -->
+  <div class="section-label" style="margin-top:4px;">วิเคราะห์</div>
+  <div class="charts-row">
+    <div class="chart-card anim d3"><div class="chart-title">ประเภทเหตุการณ์</div><div class="chart-sub">จำนวนครั้งแยกตามประเภท</div><div class="hbar-list" id="typeChart"><div style="color:var(--text3);font-size:12px;">กำลังโหลด...</div></div></div>
+    <div class="chart-card anim d4"><div class="chart-title">แนวโน้มรายเดือน</div><div class="chart-sub">จำนวนเหตุการณ์ต่อเดือน</div><div class="trend-wrap" id="monthChart"></div><div class="trend-note" id="trendNote"></div></div>
+    <div class="chart-card anim d5"><div class="chart-title">ค่าฝุ่นสูงสุด</div><div class="chart-sub">µg/m³ แยกรายโรงงาน</div><div class="hbar-list" id="dustChart"><div style="color:var(--text3);font-size:12px;">กำลังโหลด...</div></div><div style="font-size:10px;color:var(--text3);margin-top:14px;">มาตรฐาน WHO 24ชม.: 15 µg/m³</div></div>
+  </div>
+
+  <!-- Table -->
+  <div class="section-label" style="margin-top:4px;">รายละเอียดเหตุการณ์</div>
+  <div class="table-card anim d6">
+    <div class="table-header">
+      <div class="table-title" id="tableTitle">รายการเหตุการณ์</div>
+      <div class="tbl-filter-row">
+        <button class="tbl-filter-btn active" onclick="setTypeFilter('all',this)">ทั้งหมด</button>
+        <button class="tbl-filter-btn" onclick="setTypeFilter('dust',this)">💨 ฝุ่น</button>
+        <button class="tbl-filter-btn" onclick="setTypeFilter('mach',this)">🔧 เครื่องจักร</button>
+        <button class="tbl-filter-btn" onclick="setTypeFilter('elec',this)">⚡ ไฟฟ้า</button>
+      </div>
+    </div>
+    <div style="overflow-x:auto;">
+      <table>
+        <thead><tr><th>#</th><th>ประเภท</th><th>โรงงาน</th><th>วันที่</th><th>ค่าฝุ่น (µg/m³)</th><th>เวลา (นาที)</th><th>สาเหตุ</th><th>การดำเนินการ</th></tr></thead>
+        <tbody id="tableBody"><tr class="empty-row"><td colspan="8">⏳ กำลังโหลดข้อมูลจาก Google Sheet...</td></tr></tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="footer" id="footerTxt">Watch Man 2026 · ระบบติดตามเหตุการณ์โรงงาน</div>
+</div>
+
+<script>
+// ════════════════════════════════
+//  CONFIG — เปลี่ยน URL ตรงนี้เท่านั้น
+// ════════════════════════════════
+const SHEET_CSV_URL = 'https://docs.google.com/spreadsheets/d/e/2PACX-1vTFFgq0xq-v7xiqqu4kLQ1obBIduo4gHTG6ZX4TRKnHB9PHLdVeUAAuD87ncxHWoJdwJmg0OgiqrhM5/pub?gid=1661985178&single=true&output=csv';
+
+// ════════════════════════════════
+//  STATE
+// ════════════════════════════════
+let allData    = [];
+let activeDate = 'all';
+let typeFilter = 'all';
+let dateFrom   = null;
+let dateTo     = null;
+let dataSource = 'sheet'; // 'sheet' | 'local'
+
+// ════════════════════════════════
+//  LOADING BAR
+// ════════════════════════════════
+function setLoadingBar(pct){
+  document.getElementById('loadingBar').style.width = pct+'%';
+  if(pct>=100) setTimeout(()=>document.getElementById('loadingBar').style.width='0',400);
+}
+
+// ════════════════════════════════
+//  FETCH FROM GOOGLE SHEET (multi-proxy fallback)
+// ════════════════════════════════
+
+// CORS Proxy list — ลองทีละตัวอัตโนมัติ
+const PROXIES = [
+  url => `https://api.allorigins.win/raw?url=${encodeURIComponent(url)}`,
+  url => `https://corsproxy.io/?${encodeURIComponent(url)}`,
+  url => `https://thingproxy.freeboard.io/fetch/${url}`,
+];
+
+async function tryFetch(url, timeoutMs = 8000) {
+  // ใช้ Promise.race แทน AbortSignal เพื่อหลีกเลี่ยง cloning error
+  const fetchPromise = fetch(url, { cache: 'no-store' })
+    .then(res => {
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      return res.text();
+    });
+  const timeoutPromise = new Promise((_, reject) =>
+    setTimeout(() => reject(new Error('Timeout')), timeoutMs)
+  );
+  return Promise.race([fetchPromise, timeoutPromise]);
+}
+
+async function fetchGoogleSheet() {
+  const btn = document.getElementById('refreshBtn');
+  btn.disabled = true;
+  btn.classList.add('loading');
+  setLoadingBar(15);
+
+  let lastErr = null;
+
+  for (let i = 0; i < PROXIES.length; i++) {
+    const proxyUrl = PROXIES[i](SHEET_CSV_URL);
+    try {
+      setLoadingBar(20 + i * 25);
+      console.log(`Trying proxy ${i + 1}:`, proxyUrl);
+      const csv = await tryFetch(proxyUrl);
+
+      // ตรวจว่าได้ CSV จริง ไม่ใช่ HTML error page
+      if (csv.trim().startsWith('<')) throw new Error('ได้รับ HTML แทน CSV');
+
+      setLoadingBar(90);
+      const data = parseCSV(csv);
+      if (!data.length) throw new Error('ไม่พบข้อมูลใน Sheet');
+
+      allData    = data;
+      dataSource = 'sheet';
+      resetFilters();
+      renderAll();
+      updateSourceBadge('sheet');
+      toast(`✅ โหลดข้อมูลสำเร็จ — ${data.length} รายการ`, 'ok');
+      setLoadingBar(100);
+      btn.disabled = false;
+      btn.classList.remove('loading');
+      return; // สำเร็จแล้ว หยุดลอง proxy ถัดไป
+
+    } catch (err) {
+      console.warn(`Proxy ${i + 1} failed:`, err.message);
+      lastErr = err;
+    }
+  }
+
+  // Proxy ทุกตัวล้มเหลว
+  setLoadingBar(0);
+  btn.disabled = false;
+  btn.classList.remove('loading');
+
+  // แสดง modal แนะนำวิธีแก้
+  showFetchErrorModal();
+}
+
+function showFetchErrorModal() {
+  // สร้าง modal แจ้ง error พร้อมวิธีแก้
+  let modal = document.getElementById('fetchErrModal');
+  if (!modal) {
+    modal = document.createElement('div');
+    modal.id = 'fetchErrModal';
+    modal.style.cssText = 'position:fixed;inset:0;z-index:700;background:rgba(7,8,15,.88);backdrop-filter:blur(8px);display:flex;align-items:center;justify-content:center;';
+    modal.innerHTML = `
+      <div style="background:var(--bg2);border:1px solid var(--red-border);border-radius:18px;padding:36px 40px;width:500px;max-width:92vw;text-align:center;">
+        <div style="font-size:40px;margin-bottom:14px;">⚠️</div>
+        <div style="font-size:17px;font-weight:700;margin-bottom:8px;color:var(--red);">โหลดจาก Google Sheet ไม่ได้</div>
+        <div style="font-size:12px;color:var(--text2);line-height:1.9;margin-bottom:22px;">
+          CORS Proxy ทุกตัวตอบสนองไม่ได้ในขณะนี้<br>
+          สาเหตุที่พบบ่อย: เครือข่ายองค์กรบล็อก proxy หรือ proxy ล่ม
+        </div>
+        <div style="background:var(--bg3);border-radius:12px;padding:16px 20px;text-align:left;margin-bottom:20px;font-size:12px;color:var(--text2);line-height:2;">
+          <div style="font-weight:600;color:var(--text);margin-bottom:6px;">✅ วิธีแก้ไข</div>
+          <div>1. ตรวจสอบว่า Google Sheet ถูก <b style="color:var(--green)">Publish to web</b> แล้ว</div>
+          <div>2. ลอง <b style="color:var(--accent)">กด Refresh</b> อีกครั้ง (proxy สลับตัวเอง)</div>
+          <div>3. ใช้ปุ่ม <b style="color:var(--accent)">📂 อัปโหลด Excel</b> แทนชั่วคราว</div>
+          <div>4. ลองเปิดในเครือข่าย WiFi อื่น หรือ hotspot มือถือ</div>
+        </div>
+        <div style="display:flex;gap:10px;justify-content:center;">
+          <button onclick="document.getElementById('fetchErrModal').remove();fetchGoogleSheet();"
+            style="font-family:inherit;font-size:12px;font-weight:600;padding:9px 20px;border-radius:8px;background:var(--accent);border:none;color:#fff;cursor:pointer;">
+            ↻ ลองใหม่
+          </button>
+          <button onclick="document.getElementById('fetchErrModal').remove();openUpload();"
+            style="font-family:inherit;font-size:12px;font-weight:600;padding:9px 20px;border-radius:8px;background:var(--bg5);border:1px solid var(--border2);color:var(--text2);cursor:pointer;">
+            📂 อัปโหลด Excel แทน
+          </button>
+          <button onclick="document.getElementById('fetchErrModal').remove();"
+            style="font-family:inherit;font-size:12px;padding:9px 16px;border-radius:8px;background:transparent;border:1px solid var(--border2);color:var(--text3);cursor:pointer;">
+            ปิด
+          </button>
+        </div>
+      </div>`;
+    document.body.appendChild(modal);
+  }
+}
+
+// ════════════════════════════════
+//  PARSE CSV
+// ════════════════════════════════
+function parseCSV(csvText) {
+  const lines = csvText.trim().split('\n');
+  if (lines.length < 2) return [];
+
+  // Parse header
+  const headers = splitCSVRow(lines[0]);
+
+  const find = (...terms) => headers.findIndex(h => terms.some(t => h.toLowerCase().includes(t)));
+  const iType   = find('ประเภท','type','เหตุการณ์');
+  const iPlant  = find('โรงงาน','plant','สถาน','factory');
+  const iDate   = find('วันที่','date','วัน');
+  const iDust   = find('ฝุ่น','dust','pm','µg','ug');
+  const iDur    = find('ระยะ','นาที','duration','time','เวลา');
+  const iCause  = find('สาเหตุ','cause','เหตุ');
+  const iAction = find('ดำเนิน','action','แก้ไข');
+
+  const result = [];
+  for (let i = 1; i < lines.length; i++) {
+    const cols = splitCSVRow(lines[i]);
+    if (cols.every(c => !c.trim())) continue; // skip empty rows
+
+    const rawDate = parseRawDate(iDate >= 0 ? cols[iDate] : '');
+    result.push({
+      type:      detectType(iType >= 0 ? cols[iType] : ''),
+      plant:     (iPlant >= 0 ? cols[iPlant] : '').trim() || '—',
+      rawDate,
+      dateLabel: toThaiDateLabel(rawDate),
+      dust:      iDust >= 0  ? parseFloat(cols[iDust]) || null  : null,
+      dur:       iDur >= 0   ? parseFloat(cols[iDur])  || null  : null,
+      cause:     (iCause  >= 0 ? cols[iCause]  : '').trim(),
+      action:    (iAction >= 0 ? cols[iAction] : '').trim(),
+    });
+  }
+  return result.filter(r => r.plant !== '—');
+}
+
+function splitCSVRow(row) {
+  // Handle quoted fields
+  const result = [];
+  let cur = '', inQ = false;
+  for (let i = 0; i < row.length; i++) {
+    const c = row[i];
+    if (c === '"') { inQ = !inQ; }
+    else if (c === ',' && !inQ) { result.push(cur.trim()); cur = ''; }
+    else { cur += c; }
+  }
+  result.push(cur.trim());
+  return result;
+}
+
+// ════════════════════════════════
+//  HELPERS
+// ════════════════════════════════
+function detectType(raw) {
+  const s = String(raw||'').toLowerCase();
+  if (s.includes('cpac')||s.includes('ซีพีเอซี')) return 'cpac';
+  if ((s.includes('ฝุ่น')||s.includes('dust'))&&(s.includes('มาตรฐาน')||s.includes('เกิน'))) return 'dust';
+  if (s.includes('ไฟฟ้า')||s.includes('ตู้ไฟ')||s.includes('ล็อค')||s.includes('elec')) return 'elec';
+  if (s.includes('เครื่องจักร')||s.includes('ตรวจ')||s.includes('mach')||s.includes('ไม่ตรวจ')) return 'mach';
+  return 'other';
+}
+
+function parseRawDate(v) {
+  if (!v) return null;
+  if (typeof v === 'number') {
+    const d = new Date((v-25569)*86400*1000);
+    return d.toISOString().slice(0,10);
+  }
+  const s = String(v).trim();
+  if (/^\d{4}-\d{2}-\d{2}$/.test(s)) return s;
+  const m1 = s.match(/^(\d{1,2})[\/\-\.](\d{1,2})[\/\-\.](\d{2,4})$/);
+  if (m1) {
+    let y = parseInt(m1[3]);
+    if (y > 2400) y -= 543;
+    if (y < 100)  y += 2000;
+    return `${y}-${String(m1[2]).padStart(2,'0')}-${String(m1[1]).padStart(2,'0')}`;
+  }
+  return null;
+}
+
+function toThaiDateLabel(iso) {
+  if (!iso) return '—';
+  const [y,m,d] = iso.split('-').map(Number);
+  const thM=['','ม.ค.','ก.พ.','มี.ค.','เม.ย.','พ.ค.','มิ.ย.','ก.ค.','ส.ค.','ก.ย.','ต.ค.','พ.ย.','ธ.ค.'];
+  return `${d} ${thM[m]} ${y-1957}`;
+}
+
+function updateSourceBadge(src) {
+  const el = document.getElementById('sourceBadge');
+  if (src === 'sheet') {
+    el.textContent = '🌐 Google Sheet'; el.className = 'source-badge';
+  } else {
+    el.textContent = '📁 ไฟล์ Local'; el.className = 'source-badge local';
+  }
+}
+
+// ════════════════════════════════
+//  FILTER LOGIC
+// ════════════════════════════════
+function getFilteredByDate(data) {
+  if (activeDate === 'all' && !dateFrom && !dateTo) return data;
+  const today = new Date(); today.setHours(0,0,0,0);
+  return data.filter(d => {
+    const rd = d.rawDate ? new Date(d.rawDate) : null;
+    if (!rd) return activeDate === 'all';
+    if (activeDate === 'today') return rd.toDateString() === today.toDateString();
+    if (activeDate === 'week')  { const w=new Date(today);w.setDate(w.getDate()-6);return rd>=w&&rd<=today; }
+    if (activeDate === 'month') return rd.getMonth()===today.getMonth()&&rd.getFullYear()===today.getFullYear();
+    const from = dateFrom ? new Date(dateFrom) : null;
+    const to   = dateTo   ? new Date(dateTo)   : null;
+    if (from && rd < from) return false;
+    if (to   && rd > to)   return false;
+    return true;
+  });
+}
+
+function getFilteredByType(data) {
+  if (typeFilter === 'all') return data;
+  const map = {dust:['dust','cpac'],mach:['mach'],elec:['elec']};
+  return data.filter(d=>(map[typeFilter]||[]).includes(d.type));
+}
+
+function quickFilter(key, btn) {
+  activeDate = key; dateFrom = null; dateTo = null;
+  document.getElementById('dateFrom').value='';
+  document.getElementById('dateTo').value='';
+  document.querySelectorAll('.date-btn').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  renderAll();
+}
+
+function applyDateRange() {
+  dateFrom = document.getElementById('dateFrom').value || null;
+  dateTo   = document.getElementById('dateTo').value   || null;
+  activeDate = 'range';
+  document.querySelectorAll('.date-btn').forEach(b=>b.classList.remove('active'));
+  renderAll();
+}
+
+function setTypeFilter(key, btn) {
+  typeFilter = key;
+  document.querySelectorAll('.tbl-filter-btn').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  renderTable();
+}
+
+function resetFilters() {
+  activeDate='all'; typeFilter='all'; dateFrom=null; dateTo=null;
+  document.getElementById('dateFrom').value='';
+  document.getElementById('dateTo').value='';
+  document.querySelectorAll('.date-btn').forEach((b,i)=>b.classList.toggle('active',i===0));
+  document.querySelectorAll('.tbl-filter-btn').forEach((b,i)=>b.classList.toggle('active',i===0));
+}
+
+// ════════════════════════════════
+//  RENDER
+// ════════════════════════════════
+function renderAll() {
+  const df = getFilteredByDate(allData);
+  renderKPIs(df);
+  renderTypeChart(df);
+  renderMonthChart(df);
+  renderDustChart(df);
+  renderTable();
+  document.getElementById('filterResult').innerHTML = `แสดง <b>${df.length}</b> รายการ`;
+  const now = new Date().toLocaleTimeString('th-TH',{hour:'2-digit',minute:'2-digit'});
+  set('lastUpdated','อัปเดต '+now+' น.');
+  const plants = new Set(df.map(d=>d.plant)).size;
+  set('footerTxt',`Watch Man 2026 · ระบบติดตามเหตุการณ์โรงงาน · อัปเดต ${now} น. · ${plants} โรงงาน`);
+}
+
+function renderKPIs(data) {
+  const total=data.length,plants=new Set(data.map(d=>d.plant)).size;
+  const mach=data.filter(d=>d.type==='mach').length;
+  const dustEvt=data.filter(d=>d.type==='dust').length;
+  const dustVals=data.filter(d=>d.dust).map(d=>d.dust);
+  const maxDust=dustVals.length?Math.max(...dustVals):0;
+  const totalDur=data.reduce((s,d)=>s+(d.dur||0),0);
+  const durCnt=data.filter(d=>d.dust).length;
+  set('kpi-total',total);set('kpi-total-sub',`ใน ${plants} โรงงาน`);
+  set('kpi-mach',mach);set('kpi-mach-sub',total?`${Math.round(mach/total*100)}% ของเหตุการณ์`:'—');
+  set('kpi-dust',dustEvt);set('kpi-dust-sub',maxDust?`สูงสุด ${maxDust.toLocaleString()} µg/m³`:'ไม่มีค่าฝุ่น');
+  set('kpi-dur',totalDur);set('kpi-dur-sub',durCnt?`เฉลี่ย ${(totalDur/durCnt).toFixed(1)} น./เหตุ`:'—');
+}
+
+function renderTypeChart(data) {
+  const counts={};data.forEach(d=>counts[d.type]=(counts[d.type]||0)+1);
+  const sorted=Object.entries(counts).sort((a,b)=>b[1]-a[1]);
+  const max=sorted[0]?.[1]||1;
+  const labels={dust:'ฝุ่นเกินมาตรฐาน',mach:'ไม่ตรวจเครื่องจักร',elec:'ไม่ล็อคตู้ไฟ',cpac:'ฝุ่นเกิน CPAC',other:'อื่น ๆ'};
+  const colors={dust:'var(--red)',mach:'var(--amber)',elec:'var(--blue)',cpac:'var(--green)',other:'var(--text3)'};
+  const el=document.getElementById('typeChart');
+  if(!sorted.length){el.innerHTML='<div style="color:var(--text3);font-size:12px;">ไม่มีข้อมูล</div>';return;}
+  el.innerHTML=sorted.map(([t,c])=>`<div class="hbar-row"><div class="hbar-meta"><span class="hbar-name">${labels[t]||t}</span><span class="hbar-count" style="color:${colors[t]}">${c} ครั้ง</span></div><div class="hbar-track"><div class="hbar-fill" style="width:${Math.round(c/max*100)}%;background:${colors[t]};"></div></div></div>`).join('');
+}
+
+function renderMonthChart(data) {
+  const months={};
+  data.forEach(d=>{const m=d.rawDate?d.rawDate.slice(0,7):'unknown';months[m]=(months[m]||0)+1;});
+  const entries=Object.entries(months).filter(([k])=>k!=='unknown').sort();
+  const maxM=Math.max(...entries.map(e=>e[1]),1);
+  const palette=['var(--blue)','var(--amber)','var(--red)','var(--green)','var(--accent)'];
+  const el=document.getElementById('monthChart');
+  if(!entries.length){el.innerHTML='<div style="color:var(--text3);font-size:12px;">ไม่มีข้อมูล</div>';return;}
+  const fmtM=key=>{const[y,m]=key.split('-');const th=['','ม.ค.','ก.พ.','มี.ค.','เม.ย.','พ.ค.','มิ.ย.','ก.ค.','ส.ค.','ก.ย.','ต.ค.','พ.ย.','ธ.ค.'];return `${th[parseInt(m)]} ${parseInt(y)-1957}`;};
+  el.innerHTML=entries.map(([m,c],i)=>`<div class="month-col"><div class="month-val" style="color:${palette[i%palette.length]}">${c}</div><div class="month-bar-wrap"><div class="month-bar" style="height:${Math.round(c/maxM*100)}%;background:${palette[i%palette.length]};opacity:${i===entries.length-1?1:.75};"></div></div><div class="month-label">${fmtM(m)}</div></div>`).join('');
+  if(entries.length>=2){
+    const prev=entries[entries.length-2][1],last=entries[entries.length-1][1];
+    const pct=prev?Math.round((last-prev)/prev*100):0,up=pct>0;
+    document.getElementById('trendNote').innerHTML=`${up?'📈':'📉'} เปลี่ยนแปลง <span style="color:${up?'var(--red)':'var(--green)'};font-weight:600;">${up?'+':''}${pct}%</span> จากเดือนก่อน`;
+  } else document.getElementById('trendNote').textContent='';
+}
+
+function renderDustChart(data) {
+  const byPlant={};
+  data.filter(d=>d.dust).forEach(d=>{if(!byPlant[d.plant]||d.dust>byPlant[d.plant])byPlant[d.plant]=d.dust;});
+  const sorted=Object.entries(byPlant).sort((a,b)=>b[1]-a[1]).slice(0,5);
+  const el=document.getElementById('dustChart');
+  if(!sorted.length){el.innerHTML='<div style="color:var(--text3);font-size:12px;">ไม่มีข้อมูลค่าฝุ่น</div>';return;}
+  const max=sorted[0][1];
+  const col=(v,m)=>v===m?'var(--red)':v>m*.6?'#c06a35':'var(--amber)';
+  el.innerHTML=sorted.map(([p,v])=>`<div class="hbar-row"><div class="hbar-meta"><span class="hbar-name">${p}</span><span class="hbar-count" style="color:${col(v,max)}">${v.toLocaleString()}</span></div><div class="hbar-track"><div class="hbar-fill" style="width:${Math.round(v/max*100)}%;background:${col(v,max)};"></div></div></div>`).join('');
+}
+
+function renderTable() {
+  const df=getFilteredByDate(allData),visible=getFilteredByType(df);
+  const pC={dust:'pill-dust',mach:'pill-mach',elec:'pill-elec',cpac:'pill-cpac',other:'pill-other'};
+  const pL={dust:'ฝุ่นเกินมาตรฐาน',mach:'ไม่ตรวจเครื่องจักร',elec:'ไม่ล็อคตู้ไฟ',cpac:'ฝุ่นเกิน CPAC',other:'อื่น ๆ'};
+  set('tableTitle',`เหตุการณ์ทั้งหมด — ${visible.length} รายการ`);
+  if(!visible.length){document.getElementById('tableBody').innerHTML=`<tr class="empty-row"><td colspan="8">📭 ไม่พบเหตุการณ์ในช่วงเวลาที่เลือก</td></tr>`;return;}
+  document.getElementById('tableBody').innerHTML=visible.map((d,i)=>`<tr><td>${String(i+1).padStart(2,'0')}</td><td><span class="pill ${pC[d.type]||'pill-other'}"><span class="dot"></span>${pL[d.type]||d.type}</span></td><td class="bold">${d.plant}</td><td>${d.dateLabel||'—'}</td><td class="${d.dust?'dust-val':'none-val'}">${d.dust?d.dust.toLocaleString():'—'}</td><td class="${d.dur?'':'none-val'}">${d.dur||'—'}</td><td>${d.cause||'<span class="none-val">—</span>'}</td><td>${d.action||'<span class="none-val">—</span>'}</td></tr>`).join('');
+}
+
+function set(id,v){const e=document.getElementById(id);if(e)e.textContent=v;}
+
+function toast(msg,cls='ok'){
+  const t=document.getElementById('toast');
+  t.textContent=msg;t.className='show '+cls;
+  setTimeout(()=>t.className='',3800);
+}
+
+// ════════════════════════════════
+//  UPLOAD EXCEL (FALLBACK)
+// ════════════════════════════════
+function openUpload(){document.getElementById('uploadOverlay').classList.add('show');}
+function closeUpload(){
+  document.getElementById('uploadOverlay').classList.remove('show');
+  document.getElementById('uploadStatus').textContent='';
+  document.getElementById('uploadStatus').className='';
+}
+
+function parseExcel(wb) {
+  const sheet=wb.Sheets[wb.SheetNames[0]];
+  const rows=XLSX.utils.sheet_to_json(sheet,{defval:''});
+  if(!rows.length)throw new Error('ไม่พบข้อมูลในชีต');
+  const keys=Object.keys(rows[0]);
+  const find=(...terms)=>keys.find(k=>terms.some(t=>k.toLowerCase().includes(t)))||'';
+  const cT=find('ประเภท','type','เหตุการณ์'),cP=find('โรงงาน','plant','สถาน'),cD=find('วันที่','date','วัน');
+  const cDust=find('ฝุ่น','dust','pm'),cDur=find('ระยะ','นาที','duration'),cC=find('สาเหตุ','cause'),cA=find('ดำเนิน','action');
+  return rows.map(r=>{
+    const rawDate=parseRawDate(r[cD]);
+    return{type:detectType(r[cT]),plant:String(r[cP]||'').trim()||'—',rawDate,dateLabel:toThaiDateLabel(rawDate),dust:parseFloat(r[cDust])||null,dur:parseFloat(r[cDur])||null,cause:String(r[cC]||'').trim(),action:String(r[cA]||'').trim()};
+  }).filter(r=>r.plant!=='—');
+}
+
+function processFile(file){
+  if(!file)return;
+  if(!/\.(xlsx|xls)$/i.test(file.name)){document.getElementById('uploadStatus').textContent='ไฟล์ต้องเป็น .xlsx หรือ .xls';document.getElementById('uploadStatus').className='err';return;}
+  document.getElementById('uploadStatus').textContent='⏳ กำลังอ่านไฟล์...';
+  const reader=new FileReader();
+  reader.onload=e=>{
+    try{
+      const wb=XLSX.read(e.target.result,{type:'binary'});
+      const data=parseExcel(wb);
+      if(!data.length)throw new Error('ไม่พบข้อมูลที่ใช้งานได้');
+      allData=data;dataSource='local';
+      resetFilters();renderAll();updateSourceBadge('local');
+      closeUpload();toast('✅ โหลดไฟล์สำเร็จ! พบ '+data.length+' เหตุการณ์','ok');
+    }catch(err){document.getElementById('uploadStatus').textContent='❌ '+err.message;document.getElementById('uploadStatus').className='err';}
+  };
+  reader.readAsBinaryString(file);
+}
+
+document.getElementById('fileInput').addEventListener('change',e=>{processFile(e.target.files[0]);e.target.value='';});
+const dz=document.getElementById('dropZone');
+dz.addEventListener('dragover',e=>{e.preventDefault();dz.classList.add('dragover');});
+dz.addEventListener('dragleave',()=>dz.classList.remove('dragover'));
+dz.addEventListener('drop',e=>{e.preventDefault();dz.classList.remove('dragover');processFile(e.dataTransfer.files[0]);});
+document.getElementById('uploadOverlay').addEventListener('click',e=>{if(e.target===document.getElementById('uploadOverlay'))closeUpload();});
+
+// ════════════════════════════════
+//  INIT — โหลด Google Sheet ทันที
+// ════════════════════════════════
+fetchGoogleSheet();
+</script>
+</body>
+</html>
